@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "phase-proxy": {
+      "command": "phase-proxy-mcp",
+      "env": { "PHASE_PROXY_URL": "socks5h://127.0.0.1:1080" }
+    }
+  }
+}

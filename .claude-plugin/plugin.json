@@ -1,0 +1,10 @@
+{
+  "name": "phase-proxy",
+  "version": "0.1.0",
+  "description": "Phase AI Proxy for Claude Code: a skill for fetching web pages through a paid SOCKS5 gate whose traffic exits through nodes of the Phase network, billed from a prepaid USDT balance.",
+  "author": { "name": "Phase", "email": "ai@phase.xyz", "url": "https://phase.xyz/ai-proxy/?utm_source=claude-plugin&utm_medium=marketplace&utm_campaign=distribution" },
+  "homepage": "https://phase.xyz/ai-proxy/?utm_source=claude-plugin&utm_medium=marketplace&utm_campaign=distribution",
+  "repository": "https://github.com/devcells/phase-proxy-skills",
+  "license": "MIT",
+  "keywords": ["proxy", "socks5", "web-scraping", "ai-agents", "mcp"]
+}

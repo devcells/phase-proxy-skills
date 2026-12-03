@@ -1,0 +1,15 @@
+{
+  "name": "phase-proxy",
+  "owner": { "name": "Phase", "email": "ai@phase.xyz" },
+  "metadata": { "description": "Phase AI Proxy plugins for Claude Code" },
+  "plugins": [
+    {
+      "name": "phase-proxy",
+      "source": "./",
+      "description": "Skill for Phase AI Proxy: a paid SOCKS5 gate for agents, traffic exits through nodes of the Phase network.",
+      "version": "0.1.0",
+      "category": "development",
+      "homepage": "https://phase.xyz/ai-proxy/?utm_source=claude-plugin&utm_medium=marketplace&utm_campaign=distribution"
+    }
+  ]
+}

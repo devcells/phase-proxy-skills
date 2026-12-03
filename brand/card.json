@@ -1,0 +1,40 @@
+{
+  "name": "Phase AI Proxy",
+  "tagline": "A paid SOCKS5 gate for AI agents: traffic exits through nodes of the Phase network, billed per package from a USDT balance.",
+  "description_short": "Local SOCKS5 gate for agents, tunneled over iroh to exit nodes of the Phase network. Prepaid USDT on Phase; base price 0.5 USDT per package of 1,000 requests with 1 GiB included.",
+  "description_long": "Phase AI Proxy gives an agent a local SOCKS5 port. Each connection is tunneled over iroh (QUIC) to an exit node of the Phase network, which opens the connection to the target; exits are intended to be validator phones on mobile networks, but the exit IP type is not guaranteed. The exit relays bytes and does not terminate TLS. Usage is billed per package (1,000 requests with 1 GiB of transfer included for a base price of 0.5 USDT; transfer beyond the included volume costs 1.5 USDT per additional 1 GiB block started; a request is counted per tunnel, that is per proxied connection) from a prepaid USDT.e balance on the Phase billing contract and settled on chain; the unspent remainder can be withdrawn.",
+  "website": "https://phase.xyz/docs/md/ai-proxy.md",
+  "docs": "https://phase.xyz/docs/md/proxy-quickstart.md",
+  "pricing": "As the public docs state it: a package covers 1,000 requests and includes 1 GiB of transfer; base package price 0.5 USDT; transfer beyond the included volume 1.5 USDT per additional block of 1 GiB started; a package closes when its request counter is exhausted; a request is counted when the first client byte arrives on a tunnel (a proxied connection); a new session needs the balance to cover outstanding charges plus 0.5 USDT. Values may change. Sources: https://phase.xyz/docs/md/proxy-billing.md, https://phase.xyz/docs/md/proxy-reference.md",
+  "trial": "",
+  "payment": {
+    "network": "eip155:1015",
+    "asset": "USDT.e (Bridged PHASE USDT), 0x0000000000000000000000000000000000000091",
+    "billing_contract": "0x0000000000000000000000000000000000000090",
+    "billing_url": "https://billing.phase.xyz",
+    "x402": "not offered: on 2026-12-02 GET https://billing.phase.xyz/v1/x402/supported answered 404 'x402 is not enabled on this server'"
+  },
+  "protocols": [
+    "socks5"
+  ],
+  "skill": "https://phase.xyz/docs/skills/phase-ai-proxy/SKILL.md",
+  "acceptable_use": "",
+  "categories": [
+    "Proxy",
+    "Web access for agents",
+    "Developer tools",
+    "Payments / on-chain"
+  ],
+  "tags": [
+    "proxy",
+    "socks5",
+    "ai-agents",
+    "web-access",
+    "usdt",
+    "on-chain-billing",
+    "iroh"
+  ],
+  "company": "Phase Labs Technologies Inc",
+  "contact": "ai@phase.xyz",
+  "logo_svg": "brand/logo.svg"
+}
