@@ -1,0 +1,34 @@
+name: phase-proxy
+version: 0.1.0
+manifest_version: 2
+api_version: 1
+description: "Fetch a URL through an open Phase AI Proxy gate (local SOCKS5), with a total deadline, a body byte cap and a redirect limit."
+author: Phase
+license: MIT
+homepage: https://github.com/devcells/phase-proxy-skills
+tags: [proxy, socks5, web, fetch]
+requires_hermes: ">=0.23.6"
+provides_tools:
+  - fetch_via_phase_proxy
+hooks: []
+config_schema:
+  proxy_url:
+    type: str
+    default: "socks5h://127.0.0.1:1080"
+    description: "Address of the open gate. Keep it on 127.0.0.1: the gate has no password and its traffic is billed to you."
+  timeout:
+    type: float
+    default: 30
+    description: "Deadline in seconds for one call (connect, redirects, headers and body)."
+  max_bytes:
+    type: int
+    default: 262144
+    description: "Body bytes read from the gate per call; a larger declared Content-Length is refused before reading."
+  max_body:
+    type: int
+    default: 20000
+    description: "Characters of body returned to the model."
+  max_redirects:
+    type: int
+    default: 5
+    description: "Redirect hops followed per call."
