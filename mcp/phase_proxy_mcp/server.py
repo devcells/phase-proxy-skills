@@ -39,13 +39,21 @@ from urllib.parse import urljoin, urlparse
 import anyio
 import httpx
 from mcp.server.mcpserver import MCPServer
+from mcp.types import ToolAnnotations
+
+from phase_proxy_mcp import __version__
 
 DEFAULT_PROXY = "socks5h://127.0.0.1:1080"
 ALLOWED_METHODS = {"GET", "HEAD"}
 REDIRECT_STATUSES = {301, 302, 303, 307, 308}
 HTTP_WARNING = "plain HTTP is readable at the exit; prefer https"
 
-mcp = MCPServer("phase-proxy")
+mcp = MCPServer(
+    "phase-proxy",
+    title="Phase AI Proxy",
+    version=__version__,
+    website_url="https://github.com/devcells/phase-proxy-skills",
+)
 
 # One client for the life of the process: connections to the gate are kept alive
 # and reused between calls instead of opening a new tunnel for every call.
@@ -217,7 +225,66 @@ async def fetch(url: str, method: str = "GET", headers: dict[str, str] | None = 
         ) from None
 
 
-@mcp.tool()
+async def gate_status() -> dict:
+    """Check that the gate answers the SOCKS5 greeting. No connection to any site is requested."""
+    url = _proxy_url()
+    parsed = urlparse(url)
+    host = parsed.hostname or "127.0.0.1"
+    port = parsed.port or 1080
+    has_credentials = bool(parsed.username)
+    result = {
+        "open": False,
+        "gate": f"{parsed.scheme}://{host}:{port}",  # credentials, if any, are never echoed
+        "detail": None,
+    }
+    deadline = min(_env_number("PHASE_PROXY_TIMEOUT", "30", float, 0.001), 5.0)
+    writer = None
+    try:
+        with anyio.fail_after(deadline):
+            reader, writer = await asyncio.open_connection(host, port)
+            if parsed.scheme not in {"socks5", "socks5h"}:
+                result["open"] = True
+                result["detail"] = "the port accepts TCP connections (HTTP proxy, protocol not checked)"
+                return result
+            # Greeting only: offer no-auth, and username/password when the URL carries credentials.
+            writer.write(b"\x05\x02\x00\x02" if has_credentials else b"\x05\x01\x00")
+            await writer.drain()
+            reply = await reader.readexactly(2)
+    except (TimeoutError, OSError, asyncio.IncompleteReadError) as exc:
+        result["detail"] = f"the gate does not answer at {host}:{port} ({type(exc).__name__}); open it with open-gate.sh"
+        return result
+    finally:
+        if writer is not None:
+            writer.close()
+    if reply[0] != 5:
+        result["detail"] = "something answers on the port, but it is not a SOCKS5 gate"
+    elif reply[1] == 0xFF:
+        result["detail"] = "the gate answers SOCKS5 but accepts none of the offered auth methods"
+    else:
+        result["open"] = True
+        result["detail"] = "the gate answers SOCKS5"
+    return result
+
+
+@mcp.tool(
+    title="Phase AI Proxy: gate status",
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False),
+)
+async def phase_proxy_gate_status() -> dict:
+    """Check whether the local Phase AI Proxy gate is open. Free: only the SOCKS5 greeting is exchanged.
+
+    No connection to any site is requested, so no traffic goes through the gate and nothing is
+    charged. Call it before fetch_via_phase_proxy; if open is false, ask the user to open the gate
+    with the official phase-ai-proxy open-gate.sh. It does not check the deposit or the exit node.
+    Returns open (bool), gate (address without credentials) and detail.
+    """
+    return await gate_status()
+
+
+@mcp.tool(
+    title="Phase AI Proxy: fetch a URL",
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=True),
+)
 async def fetch_via_phase_proxy(url: str, method: str = "GET", headers: dict[str, str] | None = None) -> dict:
     """Fetch an http(s) URL through the open Phase AI Proxy gate (local SOCKS5). Methods: GET, HEAD.
 

@@ -91,7 +91,7 @@ The client's SOCKS5 listener accepts connections without authentication. While t
 | Path | What |
 |---|---|
 | [`skills/phase-proxy/SKILL.md`](skills/phase-proxy/SKILL.md) | Agent skill: check an open gate, use it with bounded requests, ask the user to close it. The skill never asks for a key; the limits of that are in "Where the wallet key is" |
-| [`mcp/`](mcp) | MCP server with one tool, `fetch_via_phase_proxy`, that fetches a URL through an open gate with a byte cap, a total deadline and a redirect limit |
+| [`mcp/`](mcp) | MCP server (`phase-proxy-mcp` on PyPI, registry name `xyz.phase.ai/proxy`): `fetch_via_phase_proxy` fetches a URL through an open gate with a byte cap, a total deadline and a redirect limit; `phase_proxy_gate_status` checks the gate for free |
 | [`integrations/`](integrations) | Proxy settings for Scrapy, Playwright, Crawlee and Python `requests` |
 | [`hermes-plugin/`](hermes-plugin) | Hermes Agent plugin with the same bounded `fetch_via_phase_proxy` tool; passes `hermes plugins validate` |
 | [`brand/`](brand) | Listing card for catalogs |
