@@ -1,13 +1,27 @@
 [project]
 name = "phase-proxy-mcp"
-version = "0.1.0"
-description = "MCP server with one tool: fetch a URL through an open Phase AI Proxy gate (SOCKS5), with a byte cap and a total deadline"
+version = "0.2.0"
+description = "MCP server for Phase AI Proxy: fetch a URL through an open Phase AI Proxy gate (SOCKS5) with a byte cap and a total deadline, and check the gate"
+readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
+authors = [{ name = "Phase", email = "ai@phase.xyz" }]
+keywords = ["mcp", "model-context-protocol", "proxy", "socks5", "phase", "ai-agents", "web-fetch"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Topic :: Internet :: Proxy Servers",
+]
 dependencies = ["mcp>=2,<3", "httpx[socks]>=0.28", "anyio>=4"]
 
 [project.optional-dependencies]
 test = ["pytest>=8"]
+
+[project.urls]
+Homepage = "https://github.com/devcells/phase-proxy-skills"
+Repository = "https://github.com/devcells/phase-proxy-skills"
+Documentation = "https://github.com/devcells/phase-proxy-skills/tree/main/mcp"
 
 [project.scripts]
 phase-proxy-mcp = "phase_proxy_mcp.server:main"

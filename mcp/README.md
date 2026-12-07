@@ -1,6 +1,13 @@
 # phase-proxy-mcp
 
-MCP server with one tool, `fetch_via_phase_proxy(url, method="GET", headers=None)`: fetches an http(s) URL through an **already open** Phase AI Proxy gate. GET and HEAD only; nothing is stored.
+<!-- mcp-name: xyz.phase.ai/proxy -->
+
+MCP server for Phase AI Proxy (stdio), two tools:
+
+- `fetch_via_phase_proxy(url, method="GET", headers=None)`: fetches an http(s) URL through an **already open** Phase AI Proxy gate. GET and HEAD only; nothing is stored. Marked `destructiveHint: true`, since each call spends the prepaid balance, so a client keeps asking before it.
+- `phase_proxy_gate_status()`: checks that the gate answers the SOCKS5 greeting. It asks for no connection to any site, so nothing goes through the gate and nothing is charged. It does not check the deposit or the exit node.
+
+Registry name: `xyz.phase.ai/proxy` (card: [`server.json`](server.json)). Package: `phase-proxy-mcp` on PyPI.
 
 Traffic through the gate is charged to the user's deposit, so every call is bounded. Exactly what is bounded:
 
@@ -23,14 +30,28 @@ The server is given the gate address and nothing else; it does not read `config.
 Open the gate first with the official scripts (see the repository README), then:
 
 ```bash
-pip install ./mcp          # or: uvx --from ./mcp phase-proxy-mcp
+uvx phase-proxy-mcp        # from PyPI; or from a checkout: pip install ./mcp
 PHASE_PROXY_URL=socks5h://127.0.0.1:1080 phase-proxy-mcp
 ```
 
-Client config: see [`.mcp.json`](.mcp.json). `PHASE_PROXY_URL` defaults to `socks5h://127.0.0.1:1080`.
+Client config: see [`.mcp.json`](.mcp.json), or with uvx:
+
+```json
+{ "mcpServers": { "phase-proxy": { "command": "uvx", "args": ["phase-proxy-mcp"],
+  "env": { "PHASE_PROXY_URL": "socks5h://127.0.0.1:1080" } } } }
+```
+
+`PHASE_PROXY_URL` defaults to `socks5h://127.0.0.1:1080`. If it carries credentials (`socks5h://user:pass@host:port`), the status tool never echoes them.
 
 Tests use a local fake SOCKS5 proxy and a local HTTP server, with no real network and no charges:
 
 ```bash
 pip install -e "./mcp[test]" && pytest mcp/tests
 ```
+
+## Release
+
+The version lives in four places that a test keeps equal: `pyproject.toml`, `phase_proxy_mcp/__init__.py`, and `version` plus `packages[0].version` in `server.json`.
+
+1. PyPI: `uv build mcp` (or `python -m build mcp`), then `twine upload dist/*` with the PyPI token of the project `phase-proxy-mcp`.
+2. MCP Registry: the namespace `xyz.phase.ai` is authorized by the DNS TXT record on `ai.phase.xyz` (the same key as the Phase Router entry `xyz.phase.ai/gateway`). After the package is on PyPI: `mcp-publisher login dns --domain ai.phase.xyz --private-key <hex>`, then `mcp-publisher publish` in `mcp/`. The registry checks that the PyPI README contains the `mcp-name` line above.

@@ -390,7 +390,69 @@ def test_rejects_bad_input(monkeypatch):
         asyncio.run(fetch("https://example.com"))
 
 
-def test_tool_is_registered():
-    tools = asyncio.run(server.mcp.list_tools())
-    assert [t.name for t in tools] == ["fetch_via_phase_proxy"]
-    assert "total deadline" in tools[0].description
+def test_tools_are_registered_with_hints():
+    tools = {t.name: t for t in asyncio.run(server.mcp.list_tools())}
+    assert sorted(tools) == ["fetch_via_phase_proxy", "phase_proxy_gate_status"]
+    fetch_tool, status_tool = tools["fetch_via_phase_proxy"], tools["phase_proxy_gate_status"]
+    assert "total deadline" in fetch_tool.description
+    assert fetch_tool.title and status_tool.title
+    # A fetch spends the prepaid balance: clients should keep asking before calling it.
+    assert fetch_tool.annotations.destructive_hint is True and fetch_tool.annotations.read_only_hint is False
+    assert status_tool.annotations.read_only_hint is True and status_tool.annotations.open_world_hint is False
+
+
+def _free_port():
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+    return port
+
+
+def test_gate_status_open_requests_no_connection(gate):
+    _base, _state, stats = gate
+    result = asyncio.run(server.gate_status())
+    assert result["open"] is True
+    assert stats["connects"] == []  # greeting only: nothing relayed, nothing metered
+
+
+def test_gate_status_closed(monkeypatch):
+    monkeypatch.setenv("PHASE_PROXY_URL", f"socks5h://127.0.0.1:{_free_port()}")
+    result = asyncio.run(server.gate_status())
+    assert result["open"] is False
+    assert "open-gate.sh" in result["detail"]
+
+
+def test_gate_status_not_socks_and_no_credentials_echoed(monkeypatch):
+    srv = socket.socket()
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(1)
+
+    def answer():
+        c, _ = srv.accept()
+        c.recv(16)
+        c.sendall(b"HTTP/1.1 400 Bad Request\r\n\r\n")
+        c.close()
+
+    threading.Thread(target=answer, daemon=True).start()
+    monkeypatch.setenv("PHASE_PROXY_URL", f"socks5h://user:secret@127.0.0.1:{srv.getsockname()[1]}")
+    result = asyncio.run(server.gate_status())
+    srv.close()
+    assert result["open"] is False
+    assert "not a SOCKS5 gate" in result["detail"]
+    assert "secret" not in str(result) and "user" not in result["gate"]
+
+
+def test_versions_match_the_registry_card():
+    import json
+    import pathlib
+    import re
+
+    from phase_proxy_mcp import __version__
+
+    root = pathlib.Path(__file__).resolve().parents[1]
+    card = json.loads((root / "server.json").read_text())
+    pyproject = re.search(r'^version = "([^"]+)"', (root / "pyproject.toml").read_text(), re.M).group(1)
+    assert card["version"] == card["packages"][0]["version"] == pyproject == __version__
+    assert card["packages"][0]["identifier"] == "phase-proxy-mcp"
+    assert f"mcp-name: {card['name']}" in (root / "README.md").read_text()
